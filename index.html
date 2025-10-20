@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Gestión de Memoria y Almacenamiento</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 30px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            color: #667eea;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .tab:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .simulator {
+            display: none;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .simulator.active {
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        select, input {
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+            font-size: 14px;
+        }
+
+        .visualization {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            min-height: 400px;
+            margin-bottom: 20px;
+        }
+
+        .memory-block {
+            display: inline-block;
+            padding: 15px;
+            margin: 5px;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: all 0.3s;
+            min-width: 60px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .free {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+
+        .occupied {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        .cache-l1 {
+            background: #cfe2ff;
+            border: 2px solid #0d6efd;
+            color: #084298;
+        }
+
+        .cache-l2 {
+            background: #e7f1ff;
+            border: 2px solid #6ea8fe;
+            color: #052c65;
+        }
+
+        .disk-matrix {
+            display: grid;
+            gap: 5px;
+            margin: 20px 0;
+        }
+
+        .disk-block {
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .info-panel {
+            background: #e9ecef;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .info-panel h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .process-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .process {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .active-process {
+            animation: pulse 1s infinite;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+        }
+
+        .vector-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .cache-hierarchy {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .cache-level {
+            width: 100%;
+            text-align: center;
+        }
+
+        .cache-level h4 {
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖥️ Simulador de Gestión de Memoria y Almacenamiento</h1>
+            <p class="subtitle">Visualiza cómo funcionan los diferentes tipos de gestión de memoria</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="compaction">Compactación de Memoria Dinámica</div>
+            <div class="tab" data-tab="cache">Jerarquía de Memoria Cache</div>
+            <div class="tab" data-tab="defrag">Desfragmentación de Disco</div>
+        </div>
+
+        <!-- Compactación de Memoria -->
+        <div class="simulator active" id="compaction">
+            <h2>🔧 Compactación de Memoria Dinámica (Vector)</h2>
+            <p>Simula cómo el sistema operativo gestiona la memoria RAM asignando procesos y compactando espacios libres.</p>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label>Algoritmo:</label>
+                    <select id="compactionAlgorithm">
+                        <option value="first">Primer Ajuste</option>
+                        <option value="best">Mejor Ajuste</option>
+                        <option value="worst">Peor Ajuste</option>
+                    </select>
+                </div>
+                <button onclick="compactionAddProcess()">➕ Agregar Proceso</button>
+                <button onclick="compactionRemoveProcess()">➖ Eliminar Proceso</button>
+                <button onclick="compactionCompact()">🔄 Compactar Memoria</button>
+                <button onclick="compactionReset()">🔁 Reiniciar</button>
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color free"></div>
+                    <span>Memoria Libre</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color occupied"></div>
+                    <span>Proceso en Memoria</span>
+                </div>
+            </div>
+
+            <div class="visualization" id="compactionViz">
+                <div class="vector-container" id="memoryVector"></div>
+            </div>
+
+            <div class="info-panel">
+                <h3>📊 Estadísticas de Memoria</h3>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Memoria Total</div>
+                        <div class="stat-value" id="compactionTotal">1024 MB</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Memoria Usada</div>
+                        <div class="stat-value" id="compactionUsed">0 MB</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Fragmentación</div>
+                        <div class="stat-value" id="compactionFrag">0%</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Procesos Activos</div>
+                        <div class="stat-value" id="compactionProc">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Jerarquía de Cache -->
+        <div class="simulator" id="cache">
+            <h2>⚡ Jerarquía de Memoria Cache</h2>
+            <p>Visualiza cómo los datos se mueven entre Cache L1, L2 y RAM según el algoritmo de reemplazo.</p>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label>Algoritmo:</label>
+                    <select id="cacheAlgorithm">
+                        <option value="lru">LRU (Least Recently Used)</option>
+                        <option value="fifo">FIFO (First In First Out)</option>
+                        <option value="random">Aleatorio</option>
+                    </select>
+                </div>
+                <button onclick="cacheAccessData()">📂 Acceder Dato</button>
+                <button onclick="cacheSimulateProgram()">▶️ Simular Programa</button>
+                <button onclick="cacheReset()">🔁 Reiniciar</button>
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color cache-l1"></div>
+                    <span>Cache L1 (Rápido)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color cache-l2"></div>
+                    <span>Cache L2 (Medio)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color occupied"></div>
+                    <span>RAM (Lento)</span>
+                </div>
+            </div>
+
+            <div class="visualization" id="cacheViz">
+                <div class="cache-hierarchy">
+                    <div class="cache-level">
+                        <h4>🚀 Cache L1 (32 KB - 1 ciclo)</h4>
+                        <div id="cacheL1"></div>
+                    </div>
+                    <div class="cache-level">
+                        <h4>⚡ Cache L2 (256 KB - 10 ciclos)</h4>
+                        <div id="cacheL2"></div>
+                    </div>
+                    <div class="cache-level">
+                        <h4>💾 RAM (8 GB - 100 ciclos)</h4>
+                        <div id="cacheRAM"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <h3>📊 Estadísticas de Cache</h3>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Hits L1</div>
+                        <div class="stat-value" id="cacheHitsL1">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Hits L2</div>
+                        <div class="stat-value" id="cacheHitsL2">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Fallos (RAM)</div>
+                        <div class="stat-value" id="cacheMisses">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Tasa de Aciertos</div>
+                        <div class="stat-value" id="cacheHitRate">0%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Desfragmentación de Disco -->
+        <div class="simulator" id="defrag">
+            <h2>💿 Desfragmentación de Disco Duro (Matriz)</h2>
+            <p>Observa cómo se organizan los archivos en el disco y cómo la desfragmentación mejora el rendimiento.</p>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label>Algoritmo:</label>
+                    <select id="defragAlgorithm">
+                        <option value="first">Primer Ajuste</option>
+                        <option value="best">Mejor Ajuste</option>
+                        <option value="worst">Peor Ajuste</option>
+                    </select>
+                </div>
+                <button onclick="defragAddFile()">📄 Agregar Archivo</button>
+                <button onclick="defragDeleteFile()">🗑️ Eliminar Archivo</button>
+                <button onclick="defragDefragment()">🔧 Desfragmentar</button>
+                <button onclick="defragReset()">🔁 Reiniciar</button>
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color free"></div>
+                    <span>Sector Libre</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color occupied"></div>
+                    <span>Archivo Fragmentado</span>
+                </div>
+            </div>
+
+            <div class="visualization" id="defragViz">
+                <div class="disk-matrix" id="diskMatrix"></div>
+            </div>
+
+            <div class="info-panel">
+                <h3>📊 Estadísticas del Disco</h3>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Capacidad Total</div>
+                        <div class="stat-value" id="defragTotal">500 GB</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Espacio Usado</div>
+                        <div class="stat-value" id="defragUsed">0 GB</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Fragmentación</div>
+                        <div class="stat-value" id="defragFrag">0%</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Archivos</div>
+                        <div class="stat-value" id="defragFiles">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estado global
+        let state = {
+            compaction: {
+                memory: [],
+                processes: 0,
+                totalSize: 1024
+            },
+            cache: {
+                l1: [],
+                l2: [],
+                ram: [],
+                hitsL1: 0,
+                hitsL2: 0,
+                misses: 0,
+                accessCounter: 0
+            },
+            defrag: {
+                disk: [],
+                files: [],
+                totalSize: 500,
+                rows: 10,
+                cols: 10
+            }
+        };
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            initTabs();
+            compactionReset();
+            cacheReset();
+            defragReset();
+        });
+
+        function initTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.simulator').forEach(s => s.classList.remove('active'));
+                    
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.tab).classList.add('active');
+                });
+            });
+        }
+
+        // === COMPACTACIÓN DE MEMORIA ===
+        function compactionReset() {
+            state.compaction.memory = [];
+            state.compaction.processes = 0;
+            
+            // Inicializar memoria con bloques libres
+            for (let i = 0; i < 10; i++) {
+                state.compaction.memory.push({
+                    id: null,
+                    size: 102.4,
+                    free: true,
+                    name: ''
+                });
+            }
+            compactionRender();
+        }
+
+        function compactionAddProcess() {
+            const algorithm = document.getElementById('compactionAlgorithm').value;
+            const size = Math.floor(Math.random() * 3) + 1; // 1-3 bloques
+            const processNum = ++state.compaction.processes;
+            const processName = `P${processNum}`;
+            
+            let index = -1;
+            
+            if (algorithm === 'first') {
+                index = compactionFirstFit(size);
+            } else if (algorithm === 'best') {
+                index = compactionBestFit(size);
+            } else {
+                index = compactionWorstFit(size);
+            }
+            
+            if (index !== -1) {
+                for (let i = 0; i < size; i++) {
+                    state.compaction.memory[index + i] = {
+                        id: processNum,
+                        size: 102.4,
+                        free: false,
+                        name: processName
+                    };
+                }
+                compactionRender();
+            } else {
+                alert('No hay suficiente memoria contigua disponible. Prueba compactar primero.');
+            }
+        }
+
+        function compactionFirstFit(size) {
+            let count = 0;
+            for (let i = 0; i < state.compaction.memory.length; i++) {
+                if (state.compaction.memory[i].free) {
+                    count++;
+                    if (count === size) return i - size + 1;
+                } else {
+                    count = 0;
+                }
+            }
+            return -1;
+        }
+
+        function compactionBestFit(size) {
+            let bestIndex = -1;
+            let bestSize = Infinity;
+            let count = 0;
+            let startIndex = -1;
+            
+            for (let i = 0; i < state.compaction.memory.length; i++) {
+                if (state.compaction.memory[i].free) {
+                    if (count === 0) startIndex = i;
+                    count++;
+                } else {
+                    if (count >= size && count < bestSize) {
+                        bestSize = count;
+                        bestIndex = startIndex;
+                    }
+                    count = 0;
+                }
+            }
+            
+            if (count >= size && count < bestSize) {
+                bestIndex = startIndex;
+            }
+            
+            return bestIndex;
+        }
+
+        function compactionWorstFit(size) {
+            let worstIndex = -1;
+            let worstSize = 0;
+            let count = 0;
+            let startIndex = -1;
+            
+            for (let i = 0; i < state.compaction.memory.length; i++) {
+                if (state.compaction.memory[i].free) {
+                    if (count === 0) startIndex = i;
+                    count++;
+                } else {
+                    if (count >= size && count > worstSize) {
+                        worstSize = count;
+                        worstIndex = startIndex;
+                    }
+                    count = 0;
+                }
+            }
+            
+            if (count >= size && count > worstSize) {
+                worstIndex = startIndex;
+            }
+            
+            return worstIndex;
+        }
+
+        function compactionRemoveProcess() {
+            const occupied = state.compaction.memory.filter(b => !b.free);
+            if (occupied.length === 0) return;
+            
+            const toRemove = occupied[Math.floor(Math.random() * occupied.length)].id;
+            state.compaction.memory = state.compaction.memory.map(block => 
+                block.id === toRemove ? {...block, id: null, free: true, name: ''} : block
+            );
+            compactionRender();
+        }
+
+        function compactionCompact() {
+            const occupied = state.compaction.memory.filter(b => !b.free);
+            const free = state.compaction.memory.filter(b => b.free);
+            state.compaction.memory = [...occupied, ...free];
+            compactionRender();
+        }
+
+        function compactionRender() {
+            const container = document.getElementById('memoryVector');
+            container.innerHTML = '';
+            
+            state.compaction.memory.forEach((block, idx) => {
+                const div = document.createElement('div');
+                div.className = `memory-block ${block.free ? 'free' : 'occupied'}`;
+                div.textContent = block.free ? `Libre\n${block.size.toFixed(0)}MB` : `${block.name}\n${block.size.toFixed(0)}MB`;
+                div.style.display = 'inline-block';
+                container.appendChild(div);
+            });
+            
+            const used = state.compaction.memory.filter(b => !b.free).length * 102.4;
+            const freeBlocks = state.compaction.memory.filter(b => b.free);
+            let fragments = 0;
+            let inFree = false;
+            
+            state.compaction.memory.forEach(b => {
+                if (b.free && !inFree) {
+                    fragments++;
+                    inFree = true;
+                } else if (!b.free) {
+                    inFree = false;
+                }
+            });
+            
+            document.getElementById('compactionUsed').textContent = `${used.toFixed(0)} MB`;
+            document.getElementById('compactionFrag').textContent = `${fragments}`;
+            document.getElementById('compactionProc').textContent = new Set(state.compaction.memory.filter(b => !b.free).map(b => b.id)).size;
+        }
+
+        // === JERARQUÍA DE CACHE ===
+        function cacheReset() {
+            state.cache = {
+                l1: Array(4).fill(null),
+                l2: Array(8).fill(null),
+                ram: Array(16).fill(null).map((_, i) => ({id: i, data: `Dato ${i}`})),
+                hitsL1: 0,
+                hitsL2: 0,
+                misses: 0,
+                accessCounter: 0,
+                lruL1: [],
+                lruL2: []
+            };
+            cacheRender();
+        }
+
+        function cacheAccessData() {
+            const dataId = Math.floor(Math.random() * 16);
+            cacheAccess(dataId);
+        }
+
+        function cacheSimulateProgram() {
+            const sequence = [0, 1, 2, 0, 3, 1, 4, 5, 6, 4, 7, 8, 9, 7];
+            let i = 0;
+            const interval = setInterval(() => {
+                if (i >= sequence.length) {
+                    clearInterval(interval);
+                    return;
+                }
+                cacheAccess(sequence[i]);
+                i++;
+            }, 800);
+        }
+
+        function cacheAccess(dataId) {
+            state.cache.accessCounter++;
+            const data = state.cache.ram[dataId];
+            
+            // Buscar en L1
+            const l1Index = state.cache.l1.findIndex(d => d && d.id === dataId);
+            if (l1Index !== -1) {
+                state.cache.hitsL1++;
+                updateLRU(state.cache.lruL1, dataId, 4);
+                highlightBlock('cacheL1', l1Index);
+                cacheRender();
+                return;
+            }
+            
+            // Buscar en L2
+            const l2Index = state.cache.l2.findIndex(d => d && d.id === dataId);
+            if (l2Index !== -1) {
+                state.cache.hitsL2++;
+                updateLRU(state.cache.lruL2, dataId, 8);
+                
+                // Promover a L1
+                cacheInsertL1(data);
+                highlightBlock('cacheL2', l2Index);
+                cacheRender();
+                return;
+            }
+            
+            // Miss - traer de RAM
+            state.cache.misses++;
+            cacheInsertL1(data);
+            cacheInsertL2(data);
+            highlightBlock('cacheRAM', dataId);
+            cacheRender();
+        }
+
+        function cacheInsertL1(data) {
+            const algorithm = document.getElementById('cacheAlgorithm').value;
+            let replaceIndex = state.cache.l1.findIndex(d => d === null);
+            
+            if (replaceIndex === -1) {
+                if (algorithm === 'lru') {
+                    replaceIndex = findLRU(state.cache.lruL1, state.cache.l1);
+                } else if (algorithm === 'fifo') {
+                    replaceIndex = 0;
+                } else {
+                    replaceIndex = Math.floor(Math.random() * state.cache.l1.length);
+                }
+            }
+            
+            state.cache.l1[replaceIndex] = data;
+            updateLRU(state.cache.lruL1, data.id, 4);
+        }
+
+        function cacheInsertL2(data) {
+            const algorithm = document.getElementById('cacheAlgorithm').value;
+            let replaceIndex = state.cache.l2.findIndex(d => d === null);
+            
+            if (replaceIndex === -1) {
+                if (algorithm === 'lru') {
+                    replaceIndex = findLRU(state.cache.lruL2, state.cache.l2);
+                } else if (algorithm === 'fifo') {
+                    replaceIndex = 0;
+                } else {
+                    replaceIndex = Math.floor(Math.random() * state.cache.l2.length);
+                }
+            }
+            
+            state.cache.l2[replaceIndex] = data;
+            updateLRU(state.cache.lruL2, data.id, 8);
+        }
+
+        function updateLRU(lru, id, maxSize) {
+            const index = lru.indexOf(id);
+            if (index !== -1) lru.splice(index, 1);
+            lru.unshift(id);
+            if (lru.length > maxSize) lru.pop();
+        }
+
+        function findLRU(lru, cache) {
+            for (let i = lru.length - 1; i >= 0; i--) {
+                const index = cache.findIndex(d => d && d.id === lru[i]);
+                if (index !== -1) return index;
+            }
+            return 0;
+        }
+
+        function highlightBlock(containerId, index) {
+            setTimeout(() => {
+                const container = document.getElementById(containerId);
+                const blocks = container.children;
+                if (blocks[index]) {
+                    blocks[index].classList.add('active-process');
+                    setTimeout(() => blocks[index].classList.remove('active-process'), 1000);
+                }
+            }, 100);
+        }
+
+        function cacheRender() {
+            renderCacheLevel('cacheL1', state.cache.l1, 'cache-l1');
+            renderCacheLevel('cacheL2', state.cache.l2, 'cache-l2');
+            renderCacheLevel('cacheRAM', state.cache.ram, 'occupied');
+            
+            const total = state.cache.hitsL1 + state.cache.hitsL2 + state.cache.misses;
+            const hitRate = total > 0 ? ((state.cache.hitsL1 + state.cache.hitsL2) / total * 100).toFixed(1) : 0;
+            
+            document.getElementById('cacheHitsL1').textContent = state.cache.hitsL1;
+            document.getElementById('cacheHitsL2').textContent = state.cache.hitsL2;
+            document.getElementById('cacheMisses').textContent = state.cache.misses;
+            document.getElementById('cacheHitRate').textContent = `${hitRate}%`;
+        }
+
+        function renderCacheLevel(containerId, data, className) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            data.forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.className = `memory-block ${className}`;
+                div.textContent = item ? item.data : 'Vacío';
+                container.appendChild(div);
+            });
+        }
+
+        // === DESFRAGMENTACIÓN DE DISCO ===
+        function defragReset() {
+            state.defrag.disk = [];
+            state.defrag.files = [];
+            
+            for (let i = 0; i < state.defrag.rows * state.defrag.cols; i++) {
+                state.defrag.disk.push({
+                    id: null,
+                    free: true,
+                    fileId: null,
+                    fileName: ''
+                });
+            }
+            defragRender();
+        }
+
+        function defragAddFile() {
+            const algorithm = document.getElementById('defragAlgorithm').value;
+            const size = Math.floor(Math.random() * 8) + 3; // 3-10 sectores
+            const fileId = state.defrag.files.length + 1;
+            const fileName = `Archivo${fileId}.dat`;
+            
+            let positions;
+            
+            if (algorithm === 'first') {
+                positions = defragFirstFit(size);
+            } else if (algorithm === 'best') {
+                positions = defragBestFit(size);
+            } else {
+                positions = defragWorstFit(size);
+            }
+            
+            if (positions) {
+                positions.forEach(pos => {
+                    state.defrag.disk[pos] = {
+                        id: pos,
+                        free: false,
+                        fileId: fileId,
+                        fileName: fileName
+                    };
+                });
+                
+                state.defrag.files.push({
+                    id: fileId,
+                    name: fileName,
+                    size: size,
+                    positions: positions
+                });
+                
+                defragRender();
+            } else {
+                alert('No hay suficiente espacio en el disco.');
+            }
+        }
+
+        function defragFirstFit(size) {
+            let count = 0;
+            let start = -1;
+            const positions = [];
+            
+            for (let i = 0; i < state.defrag.disk.length && positions.length < size; i++) {
+                if (state.defrag.disk[i].free) {
+                    positions.push(i);
+                }
+            }
+            
+            return positions.length === size ? positions : null;
+        }
+
+        function defragBestFit(size) {
+            const freeRanges = [];
+            let start = -1;
+            let count = 0;
+            
+            for (let i = 0; i < state.defrag.disk.length; i++) {
+                if (state.defrag.disk[i].free) {
+                    if (count === 0) start = i;
+                    count++;
+                } else {
+                    if (count > 0) {
+                        freeRanges.push({start, count});
+                    }
+                    count = 0;
+                }
+            }
+            
+            if (count > 0) {
+                freeRanges.push({start, count});
+            }
+            
+            freeRanges.sort((a, b) => a.count - b.count);
+            
+            const best = freeRanges.find(r => r.count >= size);
+            if (best) {
+                const positions = [];
+                for (let i = 0; i < size; i++) {
+                    positions.push(best.start + i);
+                }
+                return positions;
+            }
+            
+            return null;
+        }
+
+        function defragWorstFit(size) {
+            const freeRanges = [];
+            let start = -1;
+            let count = 0;
+            
+            for (let i = 0; i < state.defrag.disk.length; i++) {
+                if (state.defrag.disk[i].free) {
+                    if (count === 0) start = i;
+                    count++;
+                } else {
+                    if (count > 0) {
+                        freeRanges.push({start, count});
+                    }
+                    count = 0;
+                }
+            }
+            
+            if (count > 0) {
+                freeRanges.push({start, count});
+            }
+            
+            freeRanges.sort((a, b) => b.count - a.count);
+            
+            const worst = freeRanges.find(r => r.count >= size);
+            if (worst) {
+                const positions = [];
+                for (let i = 0; i < size; i++) {
+                    positions.push(worst.start + i);
+                }
+                return positions;
+            }
+            
+            return null;
+        }
+
+        function defragDeleteFile() {
+            if (state.defrag.files.length === 0) return;
+            
+            const fileToDelete = state.defrag.files[Math.floor(Math.random() * state.defrag.files.length)];
+            
+            fileToDelete.positions.forEach(pos => {
+                state.defrag.disk[pos] = {
+                    id: pos,
+                    free: true,
+                    fileId: null,
+                    fileName: ''
+                };
+            });
+            
+            state.defrag.files = state.defrag.files.filter(f => f.id !== fileToDelete.id);
+            defragRender();
+        }
+
+        function defragDefragment() {
+            const files = [...state.defrag.files];
+            
+            // Limpiar disco
+            state.defrag.disk = state.defrag.disk.map((block, idx) => ({
+                id: idx,
+                free: true,
+                fileId: null,
+                fileName: ''
+            }));
+            
+            // Reorganizar archivos contiguamente
+            let currentPos = 0;
+            files.forEach(file => {
+                const newPositions = [];
+                for (let i = 0; i < file.size; i++) {
+                    state.defrag.disk[currentPos] = {
+                        id: currentPos,
+                        free: false,
+                        fileId: file.id,
+                        fileName: file.name
+                    };
+                    newPositions.push(currentPos);
+                    currentPos++;
+                }
+                file.positions = newPositions;
+            });
+            
+            state.defrag.files = files;
+            defragRender();
+        }
+
+        function defragRender() {
+            const container = document.getElementById('diskMatrix');
+            container.innerHTML = '';
+            container.style.gridTemplateColumns = `repeat(${state.defrag.cols}, 1fr)`;
+            
+            state.defrag.disk.forEach((block, idx) => {
+                const div = document.createElement('div');
+                div.className = `disk-block ${block.free ? 'free' : 'occupied'}`;
+                div.textContent = block.free ? idx : block.fileName.substring(0, 8);
+                div.title = block.free ? `Sector ${idx} - Libre` : `${block.fileName} - Sector ${idx}`;
+                container.appendChild(div);
+            });
+            
+            const used = state.defrag.disk.filter(b => !b.free).length;
+            const usedGB = (used / state.defrag.disk.length * state.defrag.totalSize).toFixed(1);
+            
+            // Calcular fragmentación
+            let fragments = 0;
+            state.defrag.files.forEach(file => {
+                const positions = file.positions.sort((a, b) => a - b);
+                for (let i = 1; i < positions.length; i++) {
+                    if (positions[i] !== positions[i-1] + 1) {
+                        fragments++;
+                    }
+                }
+            });
+            
+            const fragPercent = state.defrag.files.length > 0 ? 
+                (fragments / state.defrag.files.length * 100).toFixed(1) : 0;
+            
+            document.getElementById('defragUsed').textContent = `${usedGB} GB`;
+            document.getElementById('defragFrag').textContent = `${fragPercent}%`;
+            document.getElementById('defragFiles').textContent = state.defrag.files.length;
+        }
+    </script>
+</body>
+</html>
